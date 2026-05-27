@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Media Gallery Showcase</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121a33;
+      --text:#eaf0ff;
+      --muted:rgba(234,240,255,.7);
+      --accent:#7c5cff;
+      --border:rgba(255,255,255,.10);
+      --shadow:0 14px 40px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      background: radial-gradient(1000px 700px at 10% 0%, rgba(124,92,255,.25), transparent 55%),
+                  radial-gradient(900px 650px at 90% 10%, rgba(0,220,255,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+
+    header{
+      padding: 44px 18px 16px;
+      text-align:center;
+    }
+    header h1{
+      margin: 0;
+      font-size: clamp(24px, 3.4vw, 40px);
+      letter-spacing:.2px;
+    }
+    header p{
+      margin: 10px auto 0;
+      max-width: 860px;
+      color:var(--muted);
+      line-height:1.55;
+      font-size: 14.5px;
+    }
+
+    .toolbar{
+      padding: 16px 18px 30px;
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .chip{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor:pointer;
+      font-weight: 600;
+      font-size: 13.5px;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+    }
+    .chip:active{transform: scale(.98)}
+    .chip[aria-pressed="true"]{
+      border-color: rgba(124,92,255,.6);
+      background: rgba(124,92,255,.18);
+    }
+
+    main{
+      width:min(1200px, 100%);
+      margin: 0 auto;
+      padding: 0 18px 70px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow:hidden;
+      box-shadow: var(--shadow);
+      transform: translateZ(0);
+      transition: transform .16s ease, border-color .16s ease;
+      position:relative;
+      isolation:isolate;
+    }
+
+    .card:hover{
+      transform: translateY(-4px);
+      border-color: rgba(124,92,255,.35);
+    }
+
+
+    .mediaWrap{
+      position:relative;
+      z-index: 1;
+      width:100%;
+      aspect-ratio: 4 / 3;
+      background: rgba(0,0,0,.2);
+    }
+
+
+    img, video{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+
+    .badge{
+      position:absolute;
+      top:10px;
+      left:10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.35);
+      backdrop-filter: blur(6px);
+      color: rgba(255,255,255,.95);
+    }
+
+.meta{
+      position:relative;
+      z-index: 2;
+      padding: 12px 12px 14px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+
+    .title{
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing:.2px;
+      line-height:1.2;
+      margin:0;
+    }
+
+    .sub{
+      margin: 6px 0 0;
+      color:var(--muted);
+      font-size: 12.5px;
+      line-height:1.35;
+    }
+
+    .btn{
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor:pointer;
+      font-weight: 800;
+      font-size: 12.5px;
+      white-space:nowrap;
+      transition: background .15s ease, border-color .15s ease, transform .08s ease;
+      user-select:none;
+    }
+    .btn:active{transform: scale(.99)}
+    .btn:hover{border-color: rgba(124,92,255,.45); background: rgba(124,92,255,.18)}
+
+    /* Modal */
+    dialog#viewer{
+      width:min(920px, 96vw);
+      border:none;
+      padding:0;
+      border-radius: 18px;
+      background: rgba(10,14,30,.92);
+      color: var(--text);
+      box-shadow: 0 40px 120px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+
+    dialog#viewer::backdrop{
+      background: rgba(0,0,0,.62);
+      backdrop-filter: blur(3px);
+    }
+
+    .viewerHead{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+
+    .viewerHead .left{
+      display:flex;
+      flex-direction:column;
+      gap:3px;
+      min-width:0;
+    }
+
+    .viewerHead .left .h{
+      font-weight: 900;
+      font-size: 14px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .viewerHead .left .s{
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .closeBtn{
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor:pointer;
+      font-weight: 900;
+      font-size: 12.5px;
+    }
+
+    .viewerBody{
+      padding: 14px;
+    }
+
+    .viewerMedia{
+      width:100%;
+      aspect-ratio: 16 / 9;
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 14px;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .viewerMedia img, .viewerMedia video{height:100%;}
+
+    .viewerFoot{
+      padding: 0 14px 14px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height:1.4;
+    }
+
+    .hint{
+      text-align:center;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .card{transition:none}
+      .chip{transition:none}
+      .btn{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Media Gallery Showcase</h1>
+    <p>
+      All images and videos in this folder are displayed as a responsive gallery.
+      Click <b>View</b> to open a larger viewer.
+    </p>
+  </header>
+
+  <section class="toolbar" aria-label="Gallery Filters">
+    <div class="chip" role="button" tabindex="0" data-filter="all" aria-pressed="true">All</div>
+    <div class="chip" role="button" tabindex="0" data-filter="image" aria-pressed="false">Images</div>
+    <div class="chip" role="button" tabindex="0" data-filter="video" aria-pressed="false">Videos</div>
+  </section>
+
+  <main>
+    <section class="grid" id="grid" aria-label="Media items">
+      <!-- Images -->
+      <article class="card" data-type="image" data-src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e.png">
+        <div class="mediaWrap">
+          <div class="badge">IMAGE</div>
+          <img src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e.png" alt="grok-image" loading="lazy" />
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e.png</p>
+            <p class="sub">Click View to enlarge.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="image" data-src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (1).png">
+        <div class="mediaWrap">
+          <div class="badge">IMAGE</div>
+          <img src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (1).png" alt="grok-image" loading="lazy" />
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (1).png</p>
+            <p class="sub">Click View to enlarge.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="image" data-src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (2).png">
+        <div class="mediaWrap">
+          <div class="badge">IMAGE</div>
+          <img src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (2).png" alt="grok-image" loading="lazy" />
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (2).png</p>
+            <p class="sub">Click View to enlarge.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="image" data-src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (3).png">
+        <div class="mediaWrap">
+          <div class="badge">IMAGE</div>
+          <img src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (3).png" alt="grok-image" loading="lazy" />
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (3).png</p>
+            <p class="sub">Click View to enlarge.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="image" data-src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (4).png">
+        <div class="mediaWrap">
+          <div class="badge">IMAGE</div>
+          <img src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (4).png" alt="grok-image" loading="lazy" />
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (4).png</p>
+            <p class="sub">Click View to enlarge.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="image" data-src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (5).png">
+        <div class="mediaWrap">
+          <div class="badge">IMAGE</div>
+          <img src="grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (5).png" alt="grok-image" loading="lazy" />
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-image-11e0a298-a2cb-479b-a0f6-4c5b0dced18e (5).png</p>
+            <p class="sub">Click View to enlarge.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <!-- Videos -->
+      <article class="card" data-type="video" data-src="grok-video-11e0a298-a2cb-479b-a0f6-4c5b0dced18e.mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-11e0a298-a2cb-479b-a0f6-4c5b0dced18e.mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-11e0a298-a2cb-479b-a0f6-4c5b0dced18e.mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="video" data-src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59.mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59.mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59.mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="video" data-src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (1).mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (1).mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (1).mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="video" data-src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (2).mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (2).mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (2).mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="video" data-src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (3).mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (3).mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (3).mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="video" data-src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (4).mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (4).mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (4).mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+
+      <article class="card" data-type="video" data-src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (5).mp4">
+        <div class="mediaWrap">
+          <div class="badge">VIDEO</div>
+          <video src="grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (5).mp4" muted playsinline preload="metadata"></video>
+        </div>
+        <div class="meta">
+          <div>
+            <p class="title">grok-video-39ed03ba-4e91-4772-9fba-2808cf4eaa59 (5).mp4</p>
+            <p class="sub">Click View to play.</p>
+          </div>
+          <button class="btn" data-action="view">View</button>
+        </div>
+      </article>
+    </section>
+
+    <div class="hint">Tip: For best results with video controls, open this file in a browser (Chrome/Edge).</div>
+  </main>
+
+  <dialog id="viewer">
+    <div class="viewerHead">
+      <div class="left">
+        <div class="h" id="viewerTitle">Media Viewer</div>
+        <div class="s" id="viewerSub">—</div>
+      </div>
+      <button class="closeBtn" id="closeViewer">Close</button>
+    </div>
+    <div class="viewerBody">
+      <div class="viewerMedia" id="viewerMedia"></div>
+    </div>
+    <div class="viewerFoot" id="viewerFoot"></div>
+  </dialog>
+
+  <script>
+    const dialog = document.getElementById('viewer');
+    const viewerMedia = document.getElementById('viewerMedia');
+    const viewerTitle = document.getElementById('viewerTitle');
+    const viewerSub = document.getElementById('viewerSub');
+    const viewerFoot = document.getElementById('viewerFoot');
+    const closeViewer = document.getElementById('closeViewer');
+
+    function openViewer(card){
+      const type = card.getAttribute('data-type');
+      const src = card.getAttribute('data-src');
+      const title = card.querySelector('.title')?.textContent?.trim() || src;
+
+      viewerTitle.textContent = title;
+      viewerSub.textContent = type === 'image' ? 'Image' : 'Video';
+      viewerFoot.textContent = type === 'image'
+        ? 'Use your browser zoom/fullscreen if you want.'
+        : 'Click Play in the video controls.';
+
+      viewerMedia.innerHTML = '';
+
+      if(type === 'image'){
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = title;
+        img.style.objectFit = 'contain';
+        viewerMedia.appendChild(img);
+      } else {
+        const video = document.createElement('video');
+        video.src = src;
+        video.controls = true;
+        video.playsInline = true;
+        video.autoplay = true;
+        video.style.width = '100%';
+        video.style.height = '100%';
+        video.preload = 'metadata';
+        viewerMedia.appendChild(video);
+      }
+
+      if(typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', 'open');
+
+      // Pause any video when closing (handled below)
+      if(type === 'video'){
+        const v = viewerMedia.querySelector('video');
+        if(v){
+          const tryPlay = () => v.play().catch(()=>{});
+          // Give browser a tick
+          setTimeout(tryPlay, 0);
+        }
+      }
+    }
+
+    document.querySelectorAll('[data-action="view"]').forEach(btn =>{
+      btn.addEventListener('click', (e)=>{
+        const card = e.target.closest('.card');
+        if(card) openViewer(card);
+      });
+    });
+
+    closeViewer.addEventListener('click', ()=>{
+      const v = viewerMedia.querySelector('video');
+      if(v) v.pause();
+      dialog.close();
+    });
+
+    // Close on backdrop click
+    dialog.addEventListener('click', (e)=>{
+      const rect = dialog.getBoundingClientRect();
+      const inDialog = (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      );
+      if(!inDialog){
+        const v = viewerMedia.querySelector('video');
+        if(v) v.pause();
+        dialog.close();
+      }
+    });
+
+    // Filters
+    const chips = document.querySelectorAll('.chip');
+    chips.forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        const filter = chip.getAttribute('data-filter');
+        chips.forEach(c=> c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'));
+
+        document.querySelectorAll('.card').forEach(card=>{
+          const type = card.getAttribute('data-type');
+          const show = filter === 'all' || type === filter;
+          card.style.display = show ? '' : 'none';
+        });
+      });
+    });
+
+    // Autoplay muted thumbnails (videos) when visible would be heavy; keep them muted by default.
+    // Add a small UX touch: on hover, play thumbnail briefly.
+    const cards = document.querySelectorAll('.card[data-type="video"]');
+    cards.forEach(card=>{
+      const video = card.querySelector('video');
+      if(!video) return;
+      video.muted = true;
+      video.loop = true;
+
+      card.addEventListener('mouseenter', ()=>{
+        video.currentTime = Math.min(video.currentTime || 0, 1);
+        video.play().catch(()=>{});
+      });
+      card.addEventListener('mouseleave', ()=>{
+        video.pause();
+      });
+    });
+  </script>
+</body>
+</html>
+
